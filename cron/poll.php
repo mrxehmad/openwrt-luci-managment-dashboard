@@ -62,43 +62,44 @@ foreach ($routers as $router) {
     }
 
     try {
-        // --- A. GET DHCP LEASES ---
-        // ubus call luadoc raw '{"path":"/tmp/dhcp.leases"}' OR ubus call dhcp ipv4leases
-        $dhcpRes = $client->call("dhcp", "ipv4leases");
+        // --- A. GET DHCP LEASES via luci-rpc ---
+        // Using getDHCPLeases which returns an array of lease objects directly
+        $dhcpRes = $client->call("luci-rpc", "getDHCPLeases");
         $leases = $dhcpRes['result'][1] ?? [];
+        
+        echo "Found " . count($leases) . " DHCP leases.\n";
         
         $activeClientsMap = []; // MAC => [ip, hostname]
 
         if (!empty($leases) && is_array($leases)) {
-            // Depending on OpenWrt version, format might vary slightly
-            $keys = array_keys($leases);
-            if(isset($keys[0]) && is_array($leases[$keys[0]])) {
-                $leases = $leases[$keys[0]]; 
-            }
-            // Parse array of object properties depending on native structure
             foreach ($leases as $leaseName => $leaseData) {
-                if (is_array($leaseData) && isset($leaseData['mac']) && isset($leaseData['ip'])) {
-                    $activeClientsMap[strtolower($leaseData['mac'])] = [
-                        'ip' => $leaseData['ip'],
-                        'hostname' => $leaseData['hostname'] ?? 'Unknown'
+                // some versions nest it under an index, some provide direct objects
+                $mac = $leaseData['macaddr'] ?? $leaseData['mac'] ?? null;
+                $ip = $leaseData['ipaddr'] ?? $leaseData['ip'] ?? null;
+                $hostname = $leaseData['hostname'] ?? 'Unknown';
+
+                if ($mac) {
+                    $activeClientsMap[strtolower($mac)] = [
+                        'ip' => $ip,
+                        'hostname' => $hostname
                     ];
                 }
             }
         }
 
         // --- B. GET WIRELESS STATIONS (MAC + Bytes) ---
-        // Need to know wireless interfaces. Typically 'wifi-device' or 'network.wireless'
-        // For simplicity, ubus call iwinfo info will dump interfaces. 
-        // ubus call iwinfo assoclist '{"device":"wlan0"}'
-        $interfacesRes = $client->call("iwinfo", "devices");
-        $wirelessIfaces = $interfacesRes['result'][1] ?? [];
-        
+        // Since `iwinfo devices` was blocked by the router sandbox, we bruteforce common interface names
+        // instead of querying the router for them first.
         $stationStats = [];
+        $wirelessIfaces = ['wlan0', 'wlan1', 'wlan0-1', 'ra0', 'rai0', 'guest', 'ath0', 'ath1'];
 
         foreach ($wirelessIfaces as $iface) {
             $assocRes = $client->call("iwinfo", "assoclist", ["device" => $iface]);
             $stations = $assocRes['result'][1] ?? [];
             
+            // If it returned "Access denied" or empty array, skip formatting
+            if (empty($stations) || !is_array($stations)) continue;
+
             foreach ($stations as $mac => $station) {
                 $macFixed = strtolower($mac);
                 $tx = $station['tx_bytes'] ?? 0;
