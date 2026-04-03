@@ -226,21 +226,6 @@ require_once __DIR__ . '/includes/config.php';
                     </div>
 
                     <hr class="border-slate-700/50">
-
-                    <!-- Telegram Config -->
-                    <div>
-                        <h4 class="font-medium text-white mb-2">Telegram Bot Settings</h4>
-                        <div class="space-y-4">
-                            <div>
-                                <label class="block text-sm text-slate-400 mb-1">Bot Token</label>
-                                <input type="text" x-model="settings.telegram_bot_token" @change="updateSetting('telegram_bot_token', $event.target.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white text-sm focus:ring-primary focus:border-primary outline-none">
-                            </div>
-                            <div>
-                                <label class="block text-sm text-slate-400 mb-1">Chat ID</label>
-                                <input type="text" x-model="settings.telegram_chat_id" @change="updateSetting('telegram_chat_id', $event.target.value)" class="w-full bg-slate-900 border border-slate-700 rounded-lg p-2.5 text-white text-sm focus:ring-primary focus:border-primary outline-none">
-                            </div>
-                        </div>
-                    </div>
                 </div>
             </div>
         </div>

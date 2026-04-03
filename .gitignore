@@ -1,0 +1,15 @@
+# Database files
+/db/*.sqlite
+/db/*.sqlite-journal
+
+# Environment file
+.env
+
+# Dependencies (if added later)
+/vendor/
+/node_modules/
+
+# OS generated files
+.DS_Store
+Thumbs.db
+.env

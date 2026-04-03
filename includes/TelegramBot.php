@@ -5,9 +5,12 @@ class TelegramBot {
     private $token;
     private $chatId;
 
-    public function __construct($token, $chatId) {
+    private $apiUrl;
+
+    public function __construct($token, $chatId, $apiUrl = '') {
         $this->token = $token;
         $this->chatId = $chatId;
+        $this->apiUrl = !empty($apiUrl) ? rtrim($apiUrl, '/') : "https://api.telegram.org/bot";
     }
 
     public function sendMessage($message) {
@@ -15,7 +18,7 @@ class TelegramBot {
             return false;
         }
 
-        $url = "https://api.telegram.org/bot" . $this->token . "/sendMessage";
+        $url = $this->apiUrl . $this->token . "/sendMessage";
         
         $data = [
             'chat_id' => $this->chatId,

@@ -9,6 +9,21 @@ define('VERSION', '1.0.0');
 define('DEFAULT_READ_ONLY', false);
 define('DEFAULT_AUTO_BLOCK', false);
 
+// Simple .env loader
+$envFile = __DIR__ . '/../.env';
+if (file_exists($envFile)) {
+    $lines = file($envFile, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES);
+    foreach ($lines as $line) {
+        if (strpos(trim($line), '#') === 0) continue;
+        if (strpos($line, '=') !== false) {
+            list($name, $value) = explode('=', $line, 2);
+            // Remove surround quotes if present
+            $value = trim($value, '"\'');
+            $_ENV[trim($name)] = $value;
+        }
+    }
+}
+
 // Helper function to return JSON response
 function jsonResponse($status, $message, $data = []) {
     header('Content-Type: application/json');

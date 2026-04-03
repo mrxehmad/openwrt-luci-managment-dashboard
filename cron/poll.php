@@ -17,13 +17,25 @@ while ($row = $stmt->fetch()) {
 
 $isReadOnly = isset($settings['read_only_mode']) && $settings['read_only_mode'] == '1';
 $autoBlockEnabled = isset($settings['auto_block_enabled']) && $settings['auto_block_enabled'] == '1';
-$botToken = $settings['telegram_bot_token'] ?? '';
-$chatId = $settings['telegram_chat_id'] ?? '';
+$botToken = $_ENV['TELEGRAM_BOT_TOKEN'] ?? '';
+$chatId = $_ENV['TELEGRAM_CHAT_ID'] ?? '';
+$telegramApiUrl = $_ENV['TELEGRAM_API_URL'] ?? '';
 
-$telegram = new TelegramBot($botToken, $chatId);
+$telegram = new TelegramBot($botToken, $chatId, $telegramApiUrl);
 
 // 2. Fetch configured Routers
-$routers = $db->query("SELECT * FROM devices")->fetchAll();
+$routers = [];
+if (!empty($_ENV['ROUTER_IP'])) {
+    $routers[] = [
+        'id' => 0,
+        'ip_address' => $_ENV['ROUTER_IP'],
+        'username' => $_ENV['ROUTER_USERNAME'] ?? 'root',
+        'password' => $_ENV['ROUTER_PASSWORD'] ?? '',
+        'rpc_token' => ''
+    ];
+} else {
+    $routers = $db->query("SELECT * FROM devices")->fetchAll();
+}
 
 if (empty($routers)) {
     die("No routers configured.\n");
@@ -39,9 +51,11 @@ foreach ($routers as $router) {
     // Attempt to log in to refresh token if necessary
     $token = $client->login();
     if ($token) {
-        // Optionally save the new token back to the devices table
-        $updateToken = $db->prepare("UPDATE devices SET rpc_token = ? WHERE id = ?");
-        $updateToken->execute([$token, $router['id']]);
+        if (isset($router['id']) && $router['id'] > 0) {
+            // Optionally save the new token back to the devices table
+            $updateToken = $db->prepare("UPDATE devices SET rpc_token = ? WHERE id = ?");
+            $updateToken->execute([$token, $router['id']]);
+        }
     }
 
     try {

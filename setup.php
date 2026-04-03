@@ -20,8 +20,6 @@ try {
     $stmt = $db->prepare("INSERT OR IGNORE INTO settings (key_name, key_value) VALUES (?, ?)");
     $stmt->execute(['read_only_mode', '1']);
     $stmt->execute(['auto_block_enabled', '0']);
-    $stmt->execute(['telegram_bot_token', '']);
-    $stmt->execute(['telegram_chat_id', '']);
     
     // 2. OpenWrt Devices (Routers) Table
     $db->exec("CREATE TABLE IF NOT EXISTS devices (
