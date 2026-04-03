@@ -27,7 +27,7 @@ class OpenWrtClient {
                 $this->token ? $this->token : "00000000000000000000000000000000",
                 $path,
                 $method,
-                $msg
+                empty($msg) ? new stdClass() : $msg
             ]
         ];
 

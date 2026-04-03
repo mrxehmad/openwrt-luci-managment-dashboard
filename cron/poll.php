@@ -51,11 +51,14 @@ foreach ($routers as $router) {
     // Attempt to log in to refresh token if necessary
     $token = $client->login();
     if ($token) {
+        echo "Successfully authenticated with OpenWrt router: {$router['ip_address']}\n";
         if (isset($router['id']) && $router['id'] > 0) {
             // Optionally save the new token back to the devices table
             $updateToken = $db->prepare("UPDATE devices SET rpc_token = ? WHERE id = ?");
             $updateToken->execute([$token, $router['id']]);
         }
+    } else {
+        echo "Failed to authenticate with OpenWrt router: {$router['ip_address']} - Please check the username/password in .env\n";
     }
 
     try {
@@ -63,6 +66,8 @@ foreach ($routers as $router) {
         // ubus call luadoc raw '{"path":"/tmp/dhcp.leases"}' OR ubus call dhcp ipv4leases
         $dhcpRes = $client->call("dhcp", "ipv4leases");
         $leases = $dhcpRes['result'][1] ?? [];
+        
+        echo "Raw DHCP Response: " . json_encode($dhcpRes) . "\n";
         
         $activeClientsMap = []; // MAC => [ip, hostname]
 
@@ -89,6 +94,8 @@ foreach ($routers as $router) {
         // ubus call iwinfo assoclist '{"device":"wlan0"}'
         $interfacesRes = $client->call("iwinfo", "devices");
         $wirelessIfaces = $interfacesRes['result'][1] ?? [];
+        
+        echo "Raw Wireless Interfaces Response: " . json_encode($interfacesRes) . "\n";
         
         $stationStats = [];
 
@@ -194,6 +201,8 @@ foreach ($routers as $router) {
             }
         }
     } catch (Exception $e) {
-        $db->prepare("INSERT INTO notifications (type, message) VALUES ('error', ?)")->execute(["Router Update Failed: " . $e->getMessage()]);
+        $errorMsg = "Router Update Failed: " . $e->getMessage();
+        echo $errorMsg . "\n";
+        $db->prepare("INSERT INTO notifications (type, message) VALUES ('error', ?)")->execute([$errorMsg]);
     }
 }
