@@ -67,8 +67,6 @@ foreach ($routers as $router) {
         $dhcpRes = $client->call("dhcp", "ipv4leases");
         $leases = $dhcpRes['result'][1] ?? [];
         
-        echo "Raw DHCP Response: " . json_encode($dhcpRes) . "\n";
-        
         $activeClientsMap = []; // MAC => [ip, hostname]
 
         if (!empty($leases) && is_array($leases)) {
@@ -94,8 +92,6 @@ foreach ($routers as $router) {
         // ubus call iwinfo assoclist '{"device":"wlan0"}'
         $interfacesRes = $client->call("iwinfo", "devices");
         $wirelessIfaces = $interfacesRes['result'][1] ?? [];
-        
-        echo "Raw Wireless Interfaces Response: " . json_encode($interfacesRes) . "\n";
         
         $stationStats = [];
 
